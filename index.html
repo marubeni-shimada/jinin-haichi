@@ -555,6 +555,22 @@ body.is-admin .btn-del { display: block; }
   width: 150px; max-width: 150px; white-space: normal; line-height: 1.25; font-size: 14px;
 }
 .print-legend { display: none; }
+/* 種別ラベル（公共／民元／民下） */
+.type-tag {
+  display: inline-block; font-size: 10px; font-weight: 700;
+  padding: 1px 6px; border-radius: 8px; margin-right: 5px;
+  vertical-align: 1px; white-space: nowrap;
+}
+/* 印刷用の凡例（大きめ・2段） */
+.print-legend { flex-direction: column; gap: 6px; }
+.print-leg-row { display: flex; gap: 20px; flex-wrap: wrap; align-items: center; }
+.print-legend .leg { font-size: 14px; font-weight: 700; color: #111; gap: 7px; }
+.print-legend .leg-bar,
+.print-legend .leg-spot,
+.print-legend .leg-ext,
+.print-legend .leg-plan { width: 36px; height: 14px; border-radius: 7px; border-width: 2px; }
+.print-legend .leg-gap { width: 36px; border-top-width: 2px; border-top-color: #666; }
+.print-legend .type-tag { font-size: 12px; }
 
 @media print {
   @page { size: A4 portrait; margin: 8mm; }
@@ -569,7 +585,8 @@ body.is-admin .btn-del { display: block; }
   .page { display: none !important; padding: 0 !important; }
   #page-gantt { display: block !important; }
   #print-header { display: flex !important; }
-  .print-legend { display: flex !important; font-size: 11px; margin: 2px 0 8px; }
+  .print-legend { display: flex !important; margin: 4px 0 10px; }
+  .type-tag { font-size: 11px !important; }
 
   .gantt-wrap {
     overflow: visible !important;
@@ -686,9 +703,9 @@ body.is-admin .btn-del { display: block; }
     <button class="btn" onclick="loadData()" title="最新データを取得">↻ 更新</button>
   </div>
   <div class="legend">
-    <div class="leg"><div class="leg-bar" style="background:#c93535"></div>元請</div>
-    <div class="leg"><div class="leg-bar" style="background:#1c8050"></div>民間</div>
-    <div class="leg"><div class="leg-bar" style="background:#2055a0"></div>予定</div>
+    <div class="leg"><div class="leg-bar" style="background:#c93535"></div>公共</div>
+    <div class="leg"><div class="leg-bar" style="background:#1c8050"></div>民間元請（民元）</div>
+    <div class="leg"><div class="leg-bar" style="background:#7a9e1c"></div>民間下請（民下）</div>
     <div class="leg">
       <div class="leg-bar" style="background:#f7e3e3"></div>薄=工期 /
       <div class="leg-bar-sm" style="background:#c93535"></div>濃=進捗
@@ -699,20 +716,25 @@ body.is-admin .btn-del { display: block; }
     <div class="leg"><div class="leg-gap"></div>中断（参加なし）</div>
   </div>
   <div id="print-area">
-    <div id="print-scale">
-      <div id="print-header" style="display:none">
-        <span class="print-title">人員配置表</span>
-        <span class="print-date" id="print-date"></span>
+    <!-- ヘッダと凡例は縮小(zoom)の外に置き、いつも同じ大きさで印刷する -->
+    <div id="print-header" style="display:none">
+      <span class="print-title">人員配置表</span>
+      <span class="print-date" id="print-date"></span>
+    </div>
+    <div class="legend print-legend">
+      <div class="print-leg-row">
+        <div class="leg"><div class="leg-bar" style="background:#c93535"></div>公共</div>
+        <div class="leg"><div class="leg-bar" style="background:#1c8050"></div>民間元請（民元）</div>
+        <div class="leg"><div class="leg-bar" style="background:#7a9e1c"></div>民間下請（民下）</div>
+        <div class="leg"><div class="leg-plan" style="border-color:#2055a0"></div>予定</div>
       </div>
-      <div class="legend print-legend">
-        <div class="leg"><div class="leg-bar" style="background:#c93535"></div>元請</div>
-        <div class="leg"><div class="leg-bar" style="background:#1c8050"></div>民間</div>
-        <div class="leg"><div class="leg-bar" style="background:#2055a0"></div>予定</div>
+      <div class="print-leg-row">
         <div class="leg"><div class="leg-spot"></div>スポット</div>
         <div class="leg"><div class="leg-ext"></div>延長</div>
-        <div class="leg"><div class="leg-plan"></div>予定</div>
         <div class="leg"><div class="leg-gap"></div>中断</div>
       </div>
+    </div>
+    <div id="print-scale">
       <div class="gantt-wrap">
         <div id="gantt-container"></div>
       </div>
@@ -785,8 +807,9 @@ body.is-admin .btn-del { display: block; }
     <div class="form-row">
       <label>工事種別</label>
       <select id="a-type">
-        <option value="元請">元請</option>
-        <option value="民間">民間</option>
+        <option value="公共">公共</option>
+        <option value="民間元請">民間元請</option>
+        <option value="民間下請">民間下請</option>
         <option value="予定">予定</option>
       </select>
     </div>
@@ -863,8 +886,9 @@ body.is-admin .btn-del { display: block; }
     <div class="f-row admin-only-field">
       <label>工事種別</label>
       <select id="f-type">
-        <option value="元請">元請</option>
-        <option value="民間">民間</option>
+        <option value="公共">公共</option>
+        <option value="民間元請">民間元請</option>
+        <option value="民間下請">民間下請</option>
         <option value="予定">予定</option>
       </select>
     </div>
@@ -905,10 +929,20 @@ body.is-admin .btn-del { display: block; }
    ========================================================= */
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbzuJiPicW9YWHyC9BA2FSur4BsWk6o3fqWqiDhAzBwdVr98K9VPAMiYEM8p0j5vkoI/exec';
 
-const COLOR = { 元請:'#c93535', 民間:'#1c8050', 予定:'#2055a0' };
-const LIGHT = { 元請:'#f7e3e3', 民間:'#e2f2ea', 予定:'#e3ebf7' };
-const TYPE_BG = { 元請:'#fbeaea', 民間:'#e8f5ee', 予定:'#e8eef8' };
-const TYPE_FG = { 元請:'#8a2020', 民間:'#10522f', 予定:'#133070' };
+const COLOR   = { 公共:'#c93535', 民間元請:'#1c8050', 民間下請:'#7a9e1c', 予定:'#2055a0' };
+const LIGHT   = { 公共:'#f7e3e3', 民間元請:'#e2f2ea', 民間下請:'#eef4dc', 予定:'#e3ebf7' };
+const TYPE_BG = { 公共:'#fbeaea', 民間元請:'#e8f5ee', 民間下請:'#eef4dc', 予定:'#e8eef8' };
+const TYPE_FG = { 公共:'#8a2020', 民間元請:'#10522f', 民間下請:'#3f5408', 予定:'#133070' };
+// 工事名の横に出す短いラベル（予定はバーが破線なので付けない）
+const TYPE_SHORT = { 公共:'公共', 民間元請:'民元', 民間下請:'民下' };
+// 旧データの種別を新しい種別へ読み替える（保存し直すとシートも新名称になる）
+const LEGACY_TYPE = { 元請:'公共', 民間:'民間元請' };
+
+function typeTag(type) {
+  const t = TYPE_SHORT[type];
+  if (!t) return '';
+  return `<span class="type-tag" style="background:${TYPE_BG[type]};color:${TYPE_FG[type]}">${t}</span>`;
+}
 // 管理者パスワード（GAS側の ADMIN_PASSWORD と必ず同じ値にすること）。
 // 全端末で共通の固定値。端末ごとの変更・localStorage保存は廃止。
 const ADMIN_PW = '0000';
@@ -1001,6 +1035,7 @@ function normalizeKoji(list) {
 
     return {
       ...r,
+      type:   LEGACY_TYPE[r.type] || r.type,
       start:  fmtDate(r.start),
       end:    end,
       ext:    fmtDate(r.ext),
@@ -1460,7 +1495,7 @@ function renderGantt(monthsOverride, forPrint) {
         // 担当者名（クリックでこの人の工期変更）
         const memoMark = row.comment ? ' <span style="color:#9a6000;font-size:10px">●</span>' : '';
         html += `<td class="col-job ${sep}" onclick="openPopTerm(event,${row.id})"
-          title="${escapeHtml(row.person)}（クリックで工期変更）">${escapeHtml(row.person)}${memoMark}</td>`;
+          title="${escapeHtml(row.person)}（クリックで工期変更）">${typeTag(row.type)}${escapeHtml(row.person)}${memoMark}</td>`;
         if (ri === 0) {
           // 進捗（工事に1つ・rowspan）
           html += `<td class="col-prog ${grpSep}" rowspan="${entries.length}"
@@ -1525,7 +1560,7 @@ function renderGantt(monthsOverride, forPrint) {
         const pmark    = nBreaks > 0 ? ` <span style="font-size:9px;color:#888">(中断${nBreaks})</span>` : '';
         html += `<td class="col-job ${sep}" style="border-left:3px solid ${color}"
           onclick="openPopTerm(event,${row.id})"
-          title="${escapeHtml(row.name)}（クリックで工期変更）">${escapeHtml(row.name)}${pmark}${memoMark}</td>`;
+          title="${escapeHtml(row.name)}（クリックで工期変更）">${typeTag(row.type)}${escapeHtml(row.name)}${pmark}${memoMark}</td>`;
         html += `<td class="col-prog ${sep}" onclick="openPopProg(event,${row.id})" title="クリックで進捗・コメント入力">
           <div class="prog-num" style="color:${color}">${row.progress}%</div>
           <div class="prog-gauge"><div class="prog-gauge-fill" style="width:${row.progress}%;background:${color}"></div></div>
@@ -1822,7 +1857,7 @@ function openAddModal(person) {
   });
   ns.value = '';
 
-  document.getElementById('a-type').value   = '元請';
+  document.getElementById('a-type').value   = '公共';
   document.getElementById('a-config').value = '常駐';
   document.getElementById('a-start').value  = '';
   document.getElementById('a-end').value    = '';
@@ -2030,9 +2065,10 @@ function printGantt() {
   scale.style.zoom = '';
 
   const table  = document.querySelector('#gantt-container table');
-  const PAGE_H = 1060;                             // A4縦・余白8mmでの印刷可能高さ(px相当)
-  const total  = (table ? table.offsetHeight : 0) + 90;  // ＋印刷ヘッダ・凡例
-  const s = Math.min(1, PAGE_H / total) * 0.97;
+  const PAGE_H = 1060;   // A4縦・余白8mmでの印刷可能高さ(px相当)
+  const HEAD_H = 130;    // 印刷ヘッダ＋凡例（縮小しない部分）の高さ
+  const tableH = table ? table.offsetHeight : 0;
+  const s = Math.min(1, (PAGE_H - HEAD_H) / Math.max(tableH, 1)) * 0.97;
   scale.style.zoom = String(s);
 
   window.print();
